@@ -93,7 +93,7 @@ export function jobExtraInfo(item: Job, t: TFunction): NameValueTableRow[] {
   ]
     .filter(Boolean)
     .join(', ');
-  // getDuration() returns -1 while a job is still running (no completionTime yet);
+  // getDuration() returns -1 for a job that has not started (no startTime yet);
   // hide the duration in that case. A completed job with startTime === completionTime
   // legitimately has a 0ms duration and stays visible as "0s".
   const durationMs = item.getDuration();

@@ -31,7 +31,7 @@ function durationRow(item: Job) {
 }
 
 describe('jobExtraInfo duration', () => {
-  it('hides the Duration row for a running job (getDuration() === -1)', () => {
+  it('hides the Duration row for a job that has not started (getDuration() === -1)', () => {
     expect(durationRow(jobWithDuration(-1))?.hide).toBe(true);
   });
 

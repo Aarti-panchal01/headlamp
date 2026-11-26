@@ -71,9 +71,9 @@ class Job extends KubeObject<KubeJob> {
   /**
    * Classifies the job into a coarse health category for the Workloads overview
    * chart. Jobs have no replica fields, so the replica-mismatch logic used for
-   * other workloads can't apply. This relies on the same conditions the Jobs
-   * list shows (Complete / Failed / Suspended); a job with no terminal
-   * condition yet is still running and treated as transitional. A Suspended job
+   * other workloads can't apply. This relies on the Complete, Failed and
+   * Suspended conditions; a job with none of them, whatever the Jobs list shows
+   * for it, has not finished and is treated as transitional. A Suspended job
    * is paused on purpose, so it is suspended rather than degraded.
    */
   getHealth(): WorkloadHealthCategory {
@@ -91,15 +91,26 @@ class Job extends KubeObject<KubeJob> {
     return 'transitional';
   }
 
-  /** Returns the duration of the job in milliseconds. */
+  /**
+   * Returns the duration of the job in milliseconds, or -1 if it has not started.
+   * Without a completionTime this is the time elapsed since the job started.
+   */
   getDuration(): number {
     const startTime = this.status?.startTime;
-    const completionTime = this.status?.completionTime;
-    if (startTime && completionTime) {
-      const duration = new Date(completionTime).getTime() - new Date(startTime).getTime();
-      return duration;
+    if (!startTime) {
+      return -1;
     }
-    return -1;
+    const startMs = new Date(startTime).getTime();
+    if (Number.isNaN(startMs)) {
+      return -1;
+    }
+    const completionTime = this.status?.completionTime;
+    if (completionTime) {
+      return new Date(completionTime).getTime() - startMs;
+    }
+    // Like timeAgo(), use a fixed 90-day offset under UNDER_TEST so snapshots stay the same.
+    const nowMs = import.meta.env.UNDER_TEST ? startMs + 90 * 24 * 3600 * 1000 : Date.now();
+    return Math.max(0, nowMs - startMs);
   }
   static getBaseObject(): KubeJob {
     const baseObject = super.getBaseObject() as KubeJob;
